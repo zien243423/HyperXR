@@ -1,6 +1,8 @@
 package com.hyperxr
 
 import android.app.Application
+import android.content.res.Configuration
+import android.os.LocaleList
 import com.hyperxr.capabilities.AndroidCapabilityProbe
 import com.hyperxr.environments.EnvironmentRepository
 import com.hyperxr.runtimebroker.AndroidRuntimeBroker
@@ -10,6 +12,7 @@ import com.hyperxr.settings.FileSettingsStorage
 import com.hyperxr.settings.SettingsRepository
 import com.hyperxr.xrapps.XrAppDiscovery
 import java.io.File
+import java.util.Locale
 
 /**
  * Process-wide service registry. Each process (main and :game) gets its own instance, so nothing
@@ -28,14 +31,31 @@ class HyperXRApp : Application() {
         super.onCreate()
         instance = this
         // texts in the chosen language, and again whenever it changes
-        com.hyperxr.i18n.Translations.apply(this, settings.current.language)
-        settings.addListener { com.hyperxr.i18n.Translations.apply(this, it.language) }
+        applyLanguageAndDirection(settings.current.language)
+        settings.addListener { applyLanguageAndDirection(it.language) }
         // the Minecraft process belongs to its JVM (own signal handlers, exits by itself)
         if (processName().endsWith(":minecraft")) return
         com.hyperxr.diagnostics.CrashReporter.install(this)
         com.hyperxr.diagnostics.NativeCrashGuard.init(this)
         // Pessoas: friends, messages and calls stay live while the app runs
         if (!processName().contains(':')) { com.hyperxr.social.Social.init(this); com.hyperxr.social.Social.start() }
+    }
+
+    private fun applyLanguageAndDirection(lang: String) {
+        com.hyperxr.i18n.Translations.apply(this, lang)
+        val resolved = com.hyperxr.i18n.Translations.resolve(lang)
+        val config = resources.configuration
+        if (resolved == "ar") {
+            config.setLayoutDirection(Locale("ar"))
+            config.setLocales(LocaleList.forLanguageTags("ar"))
+        } else if (resolved != "pt") {
+            config.setLayoutDirection(Locale(resolved))
+            config.setLocales(LocaleList.forLanguageTags(resolved))
+        } else {
+            config.setLayoutDirection(Locale.getDefault())
+            config.setLocales(LocaleList.forLanguageTags(Locale.getDefault().language))
+        }
+        resources.updateConfiguration(config, resources.displayMetrics)
     }
 
     private fun processName(): String =

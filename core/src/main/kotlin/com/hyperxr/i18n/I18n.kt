@@ -9,7 +9,7 @@ package com.hyperxr.i18n
  */
 object I18n {
     /** Language codes offered, and their names in their own language. */
-    val LANGUAGES = listOf("pt" to "Português", "en" to "English", "es" to "Español", "ru" to "Русский")
+    val LANGUAGES = listOf("pt" to "Português", "en" to "English", "es" to "Español", "ru" to "Русский", "ar" to "العربية")
 
     @Volatile var language = "pt"; private set
     /** Changes every time the language changes (panels redraw when it does). */
